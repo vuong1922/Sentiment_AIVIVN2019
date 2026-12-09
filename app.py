@@ -21,26 +21,9 @@ vectorizer, model = load_artifacts()
 st.title("💬 Phân loại cảm xúc bình luận tiếng Việt")
 st.write("Hệ thống tự động chuẩn hóa teencode, xử lý emoji, tách từ tiếng Việt và dự đoán sắc thái bình luận.")
 
-# Khởi tạo session_state để hỗ trợ các nút chọn mẫu nhanh
-if "sample_input" not in st.session_state:
-    st.session_state.sample_input = ""
-
-st.caption("Chọn nhanh ví dụ mẫu để kiểm thử:")
-col1, col2, col3 = st.columns(3)
-with col1:
-    if st.button("👍 Mẫu Tích cực"):
-        st.session_state.sample_input = "Shop ship nhanhhh, check fullbox okie lắm nha 😍"
-with col2:
-    if st.button("👎 Mẫu Tiêu cực"):
-        st.session_state.sample_input = "Hàng fakeee 100%, đg quá tệeee, cho 1* thôi 😡"
-with col3:
-    if st.button("🧹 Mẫu lẫn từ rác"):
-        st.session_state.sample_input = "asdask aohs sp nhìn đc, ko có gì để chê"
-
 comment = st.text_area(
     "Nhập nội dung bình luận:",
-    value=st.session_state.sample_input,
-    placeholder="Ví dụ: sp dùng rất ok, đg cẩn thận, ko có gì để chê...",
+    placeholder="Nhập nội dung bình luận tiếng Việt cần phân tích...",
     height=120,
 )
 

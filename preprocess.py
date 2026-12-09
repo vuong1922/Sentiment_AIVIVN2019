@@ -3,13 +3,13 @@ import unicodedata
 import pandas as pd
 from underthesea import word_tokenize
 
-# 1. Từ điển chuẩn hóa teencode & viết tắt thương mại điện tử
+# 1. Từ điển chuẩn hóa teencode & viết tắt
 TEENCODE_DICT = {
     "ko": "không", "k": "không", "kh": "không", "hok": "không", "hem": "không", "kg": "không",
     "dc": "được", "đc": "được", "dk": "được", "đk": "được",
     "sp": "sản phẩm", "spham": "sản phẩm",
     "sz": "size", "sd": "sử dụng", "sdung": "sử dụng",
-    "tr": "triệu", "k": "nghìn",
+    "tr": "triệu",
     "ok": "tốt", "oke": "tốt", "okie": "tốt", "okey": "tốt", "gud": "tốt", "good": "tốt",
     "tks": "cảm ơn", "thank": "cảm ơn", "thanks": "cảm ơn", "tk": "cảm ơn",
     "fb": "facebook", "aw": "apple watch", "bb": "blackberry",
@@ -22,7 +22,7 @@ TEENCODE_DICT = {
     "qc": "quảng cáo", "đg": "đóng gói",
     "bt": "bình thường", "bth": "bình thường", "bthg": "bình thường",
     "qá": "quá", "wa": "quá", "lun": "luôn", "r": "rồi", "rùi": "rồi",
-    "j": "gì", "gj": "gì", "cg": "cũng", "ns": "nói", "bik": "biết", "bit": "biết",
+    "j": "gì", "gj": "gì", "ns": "nói", "bik": "biết", "bit": "biết",
     "h": "giờ", "bh": "bây giờ", "nt": "nhắn tin", "ib": "nhắn tin",
     "ship": "giao hàng", "shiper": "người giao hàng", "shipper": "người giao hàng",
     "auth": "chính hãng", "aut": "chính hãng", "fake": "giả"
@@ -39,7 +39,10 @@ EMOJI_MAP = {
     ":((": " buồn ", ":(": " buồn ", "-_-": " chán "
 }
 
-# 3. Danh sách từ dừng (Stopwords) - Tuyệt đối KHÔNG chứa từ phủ định (không, chưa, chẳng, kém...)
+# Tập hợp các từ khóa cảm xúc sinh ra từ EMOJI_MAP để không bị bộ lọc từ rác xóa mất
+EMOJI_WORDS = {w.strip() for w in EMOJI_MAP.values()}
+
+# 3. Danh sách từ dừng (Stopwords) - Giữ lại các từ phủ định (không, chưa, chẳng, kém, tệ...)
 STOPWORDS = {
     "thì", "là", "mà", "ở", "của", "và", "với", "cho", "từ", "tới", "đến",
     "những", "các", "cái", "chiếc", "bộ", "sự", "việc", "này", "kia", "đó", "ấy",
@@ -47,13 +50,14 @@ STOPWORDS = {
     "đã", "đang", "sẽ", "vẫn", "cũng", "lại", "nữa", "thôi", "nhé", "nha", "ạ", "ơi"
 }
 
-# 4. Các từ tiếng Anh / thuật ngữ thương mại điện tử hợp lệ được giữ lại
+# 4. Các từ tiếng Anh / thuật ngữ công nghệ & thương mại điện tử hợp lệ được giữ lại
 VALID_TECH_WORDS = {
     "facebook", "apple", "watch", "blackberry", "size", "shop", "sale", "app",
     "lag", "pin", "wifi", "camera", "video", "game", "android", "iphone", "ipad",
     "tiki", "shopee", "lazada", "box", "full", "fullbox", "seal", "check", "test",
     "review", "order", "feedback", "voucher", "deal", "flash", "combo", "mini",
-    "pro", "max", "plus", "lite", "air", "usb", "bluetooth", "led", "loa", "mic"
+    "pro", "max", "plus", "lite", "air", "usb", "bluetooth", "led", "loa", "mic",
+    "shock", "screen", "ram", "rom", "chip", "ios", "windows", "laptop", "pc"
 }
 
 # 5. Biểu thức chính quy kiểm tra cấu trúc âm tiết tiếng Việt chuẩn
@@ -64,8 +68,8 @@ VIETNAMESE_SYLLABLE_REGEX = re.compile(
 )
 
 def is_valid_word(word):
-    """Chỉ giữ lại từ tiếng Việt đúng cấu trúc âm tiết hoặc từ công nghệ/TMĐT hợp lệ"""
-    if word in VALID_TECH_WORDS or word.startswith("emoji_"):
+    """Giữ lại từ tiếng Việt đúng cấu trúc âm tiết, từ công nghệ hoặc từ khóa cảm xúc hợp lệ"""
+    if word in VALID_TECH_WORDS or word in EMOJI_WORDS or re.match(r"^[1-5]_sao$", word):
         return True
     if len(word) > 7:
         return False
@@ -99,8 +103,7 @@ def clean_text(text):
     # Bước 7: Chuẩn hóa teencode & Lọc bỏ từ rác sai cấu trúc tiếng Việt
     cleaned_words = []
     for w in text.split():
-        # Giữ nguyên token đánh giá sao (1_sao -> 5_sao)
-        if re.match(r"^[1-5]_sao$", w):
+        if re.match(r"^[1-5]_sao$", w) or w in EMOJI_WORDS:
             cleaned_words.append(w)
             continue
             
@@ -122,28 +125,15 @@ def clean_text(text):
     return " ".join(final_tokens).strip()
 
 if __name__ == "__main__":
-    # Test thử các ca khó (rác + teencode + kéo dài ký tự + emoji + đánh giá sao)
-    samples = [
-        "asdask aohs sp nhìn được",
-        "Hàng fakeee 100%, đóng gói quá tệeee, cho 1* thôi 😡👎",
-        "Shop ship nhanhhh, check fullbox okie lắm nha 😍"
-    ]
-    for s in samples:
-        print(f"Gốc : {s}")
-        print(f"Sạch: {clean_text(s)}\n")
-
-    # Đọc dữ liệu an toàn
     df_train = pd.read_csv("train.csv")
     df_test = pd.read_csv("test.csv")
 
-    # Chỉ dropna trên tập train
     df_train = df_train.dropna(subset=["comment", "label"]).copy()
     df_test["comment"] = df_test["comment"].fillna("")
 
     df_train["clean_comment"] = df_train["comment"].astype(str).apply(clean_text)
     df_test["clean_comment"] = df_test["comment"].astype(str).apply(clean_text)
 
-    # Chỉ lọc rỗng trên tập train, giữ nguyên toàn bộ số dòng của tập test
     df_train = df_train[df_train["clean_comment"] != ""].reset_index(drop=True)
     df_test["clean_comment"] = df_test["clean_comment"].replace("", "empty_comment")
 
